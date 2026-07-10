@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Government Recruitment Application Form</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Segoe UI,Tahoma,Geneva,Verdana,sans-serif;
+}
+
+body{
+background:#eef2f7;
+padding:30px;
+color:#222;
+}
+
+.container{
+max-width:1200px;
+margin:auto;
+background:#fff;
+padding:35px;
+border-radius:10px;
+box-shadow:0 10px 30px rgba(0,0,0,.1);
+}
+
+.header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+border-bottom:3px solid #0b5394;
+padding-bottom:20px;
+margin-bottom:25px;
+}
+
+.logo{
+width:80px;
+height:80px;
+border-radius:50%;
+background:#0b5394;
+color:#fff;
+display:flex;
+justify-content:center;
+align-items:center;
+font-size:32px;
+font-weight:bold;
+}
+
+.title{
+text-align:center;
+flex:1;
+}
+
+.title h1{
+font-size:28px;
+color:#0b5394;
+}
+
+.title h2{
+font-size:17px;
+font-weight:500;
+margin-top:5px;
+}
+
+.application{
+font-size:15px;
+color:#555;
+margin-top:8px;
+}
+
+.section{
+margin-top:30px;
+border:1px solid #d7d7d7;
+border-radius:8px;
+overflow:hidden;
+}
+
+.section-title{
+background:#0b5394;
+color:white;
+padding:12px 18px;
+font-size:18px;
+font-weight:600;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(2,1fr);
+gap:18px;
+padding:20px;
+}
+
+.grid3{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:18px;
+padding:20px;
+}
+
+.grid4{
+display:grid;
+grid-template-columns:repeat(4,1fr);
+gap:18px;
+padding:20px;
+}
+
+.full{
+grid-column:1/-1;
+}
+
+label{
+display:block;
+margin-bottom:6px;
+font-weight:600;
+font-size:14px;
+}
+
+input,select,textarea{
+width:100%;
+padding:10px;
+border:1px solid #bdbdbd;
+border-radius:6px;
+font-size:14px;
+}
+
+textarea{
+resize:vertical;
+min-height:80px;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+}
+
+table th{
+background:#f2f5f9;
+}
+
+table th,table td{
+border:1px solid #ccc;
+padding:10px;
+text-align:center;
+}
+
+.photo-section{
+display:flex;
+gap:30px;
+padding:20px;
+justify-content:flex-end;
+}
+
+.upload-box{
+width:180px;
+}
+
+.preview{
+width:150px;
+height:180px;
+border:2px dashed #aaa;
+display:flex;
+justify-content:center;
+align-items:center;
+margin-bottom:10px;
+overflow:hidden;
+background:#fafafa;
+}
+
+.preview img{
+width:100%;
+height:100%;
+object-fit:cover;
+}
+
+.signature{
+height:70px;
+}
+
+.checkbox{
+display:flex;
+align-items:flex-start;
+gap:10px;
+padding:20px;
+}
+
+.checkbox input{
+width:18px;
+margin-top:5px;
+}
+
+.buttons{
+display:flex;
+justify-content:center;
+gap:20px;
+margin-top:35px;
+}
+
+button{
+padding:13px 28px;
+font-size:16px;
+border:none;
+cursor:pointer;
+border-radius:6px;
+font-weight:600;
+}
+
+.submit{
+background:#0b5394;
+color:white;
+}
+
+.reset{
+background:#888;
+color:white;
+}
+
+.print{
+background:#198754;
+color:white;
+}
+
+.footer{
+margin-top:35px;
+text-align:center;
+font-size:13px;
+color:#666;
+}
+
+.required{
+color:red;
+}
+
+@media(max-width:900px){
+
+.grid,.grid3,.grid4{
+grid-template-columns:1fr;
+}
+
+.photo-section{
+flex-direction:column;
+align-items:center;
+}
+
+.header{
+flex-direction:column;
+gap:15px;
+}
+
+}
+
+@media print{
+
+button{
+display:none;
+}
+
+body{
+background:white;
+padding:0;
+}
+
+.container{
+box-shadow:none;
+}
+
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="header">
+
+<div class="logo">GOI</div>
+
+<div class="title">
+<h1>Government Recruitment Application Form</h1>
+<h2>Online Application Portal</h2>
+<div class="application">
+Application No.: <strong>2026-00012345</strong>
+</div>
+</div>
+
+</div>
+
+<form id="applicationForm">
+
+<div class="section">
+
+<div class="section-title">
+Passport Photograph & Signature
+</div>
+
+<div class="photo-section">
+
+<div class="upload-box">
+
+<div class="preview" id="photoPreview">
+Photo
+</div>
+
+<input type="file" accept="image/*" id="photo">
+
+</div>
+
+<div class="upload-box">
+
+<div class="preview signature" id="signPreview">
+Signature
+</div>
+
+<input type="file" accept="image/*" id="signature">
+
+</div>
+
+</div>
+
+</div>
+
+<div class="section">
+
+<div class="section-title">
+Personal Information
+</div>
+
+<div class="grid">
+
+<div>
+<label>Full Name <span class="required">*</span></label>
+<input required>
+</div>
+
+<div>
+<label>Father's Name</label>
+<input>
+</div>
+
+<div>
+<label>Mother's Name</label>
+<input>
+</div>
+
+<div>
+<label>Date of Birth</label>
+<input type="date">
+</div>
+
+<div>
+<label>Gender</label>
+<select>
+<option>Male</option>
+<option>Female</option>
+<option>Other</option>
+</select>
+</div>
+
+<div>
+<label>Nationality</label>
+<input value="Indian">
+</div>
+
+<div>
+<label>Marital Status</label>
+<select>
+<option>Single</option>
+<option>Married</option>
+<option>Other</option>
+</select>
+</div>
+
+<div>
+<label>Category</label>
+<select>
+<option>General</option>
+<option>OBC</option>
+<option>SC</option>
+<option>ST</option>
+<option>EWS</option>
+</select>
+</div>
+
+<div>
+<label>Mobile Number</label>
+<input type="tel">
+</div>
+
+<div>
+<label>Email Address</label>
+<input type="email">
+</div>
+
+</div>
+
+</div>
+
+<div class="section">
+
+<div class="section-title">
+Address Details
+</div>
+
+<div class="grid">
+
+<div class="full">
+<label>Permanent Address</label>
+<textarea></textarea>
+</div>
+
+<div>
+<label>State</label>
+<input>
+</div>
+
+<div>
+<label>District</label>
+<input>
+</div>
+
+<div>
+<label>City</label>
+<input>
+</div>
+
+<div>
+<label>PIN Code</label>
+<input>
+</div>
+
+</div>
+
+</div>
+
+<div class="section">
+
+<div class="section-title">
+Educational Qualifications
+</div>
+
+<table>
+
+<tr>
+<th>Qualification</th>
+<th>Board / University</th>
+<th>Year</th>
+<th>Percentage / CGPA</th>
+</tr>
+
+<tr>
+<td>10th</td>
+<td><input></td>
+<td><input></td>
+<td><input></td>
+</tr>
+
+<tr>
+<td>12th</td>
+<td><input></td>
+<td><input></td>
+<td><input></td>
+</tr>
+
+<tr>
+<td>Graduation</td>
+<td><input></td>
+<td><input></td>
+<td><input></td>
+</tr>
+
+<tr>
+<td>Post Graduation</td>
+<td><input></td>
+<td><input></td>
+<td><input></td>
+</tr>
+
+</table>
+
+</div>
+
+<div class="section">
+
+<div class="section-title">
+Identity Information
+</div>
+
+<div class="grid">
+
+<div>
+<label>Aadhaar Number</label>
+<input maxlength="12">
+</div>
+
+<div>
+<label>PAN Number</label>
+<input>
+</div>
+
+<div>
+<label>Driving Licence</label>
+<input>
+</div>
+
+<div>
+<label>Passport Number</label>
+<input>
+</div>
+
+</div>
+
+</div>
+
+<div class="section">
+
+<div class="section-title">
+Examination Details
+</div>
+
+<div class="grid">
+
+<div>
+<label>Post Applied For</label>
+<select>
+<option>IBPS PO</option>
+<option>IBPS SO</option>
+<option>SSC CGL</option>
+<option>UPSC</option>
+<option>State PSC</option>
+</select>
+</div>
+
+<div>
+<label>Preferred Examination Centre</label>
+<input>
+</div>
+
+<div>
+<label>Language</label>
+<select>
+<option>English</option>
+<option>Hindi</option>
+</select>
+</div>
+
+<div>
+<label>PwBD Status</label>
+<select>
+<option>No</option>
+<option>Yes</option>
+</select>
+</div>
+
+</div>
+
+</div>
+
+<div class="section">
+
+<div class="section-title">
+Declaration
+</div>
+
+<div class="checkbox">
+
+<input type="checkbox" required>
+
+<div>
+
+I hereby declare that all information furnished by me is true and correct to the best of my knowledge. I understand that any incorrect information may result in cancellation of my candidature.
+
+</div>
+
+</div>
+
+</div>
+
+<div class="buttons">
+
+<button class="submit" type="submit">
+Submit Application
+</button>
+
+<button class="reset" type="reset">
+Reset
+</button>
+
+<button class="print" type="button" onclick="window.print()">
+Print Form
+</button>
+
+</div>
+
+</form>
+
+<div class="footer">
+
+© Government Recruitment Portal | Sample Application Form
+
+</div>
+
+</div>
+
+<script>
+
+function preview(input,previewId){
+
+const file=input.files[0];
+
+if(file){
+
+const reader=new FileReader();
+
+reader.onload=function(e){
+
+document.getElementById(previewId).innerHTML=
+'<img src="'+e.target.result+'">';
+
+}
+
+reader.readAsDataURL(file);
+
+}
+
+}
+
+document.getElementById("photo").addEventListener("change",function(){
+
+preview(this,"photoPreview");
+
+});
+
+document.getElementById("signature").addEventListener("change",function(){
+
+preview(this,"signPreview");
+
+});
+
+document.getElementById("applicationForm").addEventListener("submit",function(e){
+
+e.preventDefault();
+
+alert("Application submitted successfully!");
+
+});
+  
+</script>
+
+</body>
+</html>
