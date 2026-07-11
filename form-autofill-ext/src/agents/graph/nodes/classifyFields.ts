@@ -13,6 +13,6 @@ export async function classifyFieldsNode(state: AgentGraphState): Promise<Partia
     return { classifications: [] };
   }
 
-  const results = await classifyFields(state.fields);
+  const results = await classifyFields(state.fields, state.profileKeys || []);
   return { classifications: results };
 }

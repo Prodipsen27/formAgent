@@ -14,10 +14,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const initialState = {
       fields,
       classifications: [],
-      missingDependencies: []
+      missingDependencies: [],
+      profileKeys: message.profileKeys || []
     };
 
-    graph.invoke(initialState).then(finalState => {
+    graph.invoke(initialState as any).then(finalState => {
       console.log("Final LangGraph State from Content Script:", finalState);
       sendResponse({ status: "success", classifications: finalState.classifications });
     }).catch(error => {

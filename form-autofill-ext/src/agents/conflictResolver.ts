@@ -1,5 +1,5 @@
 import type { VerifiedField } from './fieldVerifier';
-import type { RealUserProfile } from './profileStore';
+import type { ProfileField } from './profileStore';
 
 export interface Conflict {
   key: string;
@@ -35,7 +35,7 @@ function semanticallyEqual(a: string, b: string): boolean {
 // ---------------------------------------------------------------------------
 function tryAutoResolve(
   incoming: VerifiedField,
-  existing: RealUserProfile[string]
+  existing: ProfileField
 ): 'existing' | 'new' | null {
   const existingVal = String(existing.value);
   const incomingVal = incoming.normalizedValue;
@@ -65,16 +65,17 @@ function tryAutoResolve(
 // ---------------------------------------------------------------------------
 export function resolveConflicts(
   incomingFields: VerifiedField[],
-  existingProfile: RealUserProfile,
+  existingProfile: Record<string, ProfileField>,
   newSourceName: string
 ): ResolverResult {
   const safe: VerifiedField[] = [];
   const conflicts: Conflict[] = [];
 
+  // 1. Process against the existing profile fields to find conflicts
   for (const field of incomingFields) {
     const existing = existingProfile[field.key];
 
-    // No existing value — safe to add directly
+    // No existing value -> safe to add directly without conflict
     if (!existing || !existing.value) {
       safe.push(field);
       continue;
@@ -82,15 +83,13 @@ export function resolveConflicts(
 
     const existingVal = String(existing.value);
 
-    // Try automatic resolution
+    // Try automatic resolution since it is the same document source
     const winner = tryAutoResolve(field, existing);
 
     if (winner !== null) {
-      // Auto-resolved: if winner is 'new', it goes into safe; if 'existing', skip
       if (winner === 'new') {
         safe.push(field);
       }
-      // Log the auto-resolution as a conflict (informational)
       conflicts.push({
         key: field.key,
         existingValue: existingVal,
@@ -101,7 +100,6 @@ export function resolveConflicts(
         winner,
       });
     } else {
-      // Genuine conflict — user must decide
       conflicts.push({
         key: field.key,
         existingValue: existingVal,
@@ -110,6 +108,55 @@ export function resolveConflicts(
         newSource: newSourceName,
         autoResolved: false,
       });
+    }
+  }
+
+  // 2. Inner-document checks for AI confusion (only within the incoming fields)
+
+  // Check A: Name consistency within the same document (first_name, last_name, full_name mismatch)
+  const firstNameField = incomingFields.find(f => f.key === 'first_name');
+  const lastNameField = incomingFields.find(f => f.key === 'last_name');
+  const fullNameField = incomingFields.find(f => f.key === 'full_name');
+  if (firstNameField && lastNameField && fullNameField) {
+    const fn = firstNameField.normalizedValue.toLowerCase();
+    const ln = lastNameField.normalizedValue.toLowerCase();
+    const fullname = fullNameField.normalizedValue.toLowerCase();
+    if (!fullname.includes(fn) || !fullname.includes(ln)) {
+      conflicts.push({
+        key: 'full_name',
+        existingValue: `first_name: "${firstNameField.normalizedValue}", last_name: "${lastNameField.normalizedValue}"`,
+        existingSource: newSourceName,
+        newValue: fullNameField.normalizedValue,
+        newSource: newSourceName,
+        autoResolved: false,
+      });
+      // Remove from safe since it's a conflict
+      const idx = safe.findIndex(f => f.key === 'full_name');
+      if (idx !== -1) safe.splice(idx, 1);
+    }
+  }
+
+  // Check B: Duplicated unique identifier values (AI mapping the same data to two different fields)
+  const identifierKeys = ['aadhaar_number', 'pan', 'passport_number', 'phone', 'email', 'dob'];
+  for (let i = 0; i < incomingFields.length; i++) {
+    for (let j = i + 1; j < incomingFields.length; j++) {
+      const f1 = incomingFields[i];
+      const f2 = incomingFields[j];
+      if (identifierKeys.includes(f1.key) && identifierKeys.includes(f2.key)) {
+        if (f1.normalizedValue === f2.normalizedValue && f1.normalizedValue.trim() !== '') {
+          conflicts.push({
+            key: f1.key,
+            existingValue: `${f2.key}: "${f2.normalizedValue}"`,
+            existingSource: newSourceName,
+            newValue: f1.normalizedValue,
+            newSource: newSourceName,
+            autoResolved: false,
+          });
+          // Remove from safe
+          const idx = safe.findIndex(f => f.key === f1.key);
+          if (idx !== -1) safe.splice(idx, 1);
+        }
+      }
     }
   }
 

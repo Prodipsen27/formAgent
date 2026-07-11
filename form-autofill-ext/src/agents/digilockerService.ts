@@ -33,9 +33,29 @@ export async function fetchDigiLockerDoc(docId: string): Promise<Blob> {
     setTimeout(() => {
       let mockContent = "";
       if (docId === "aadhaar_1") {
-        mockContent = "Government of India\nAadhaar Number: 1234 5678 9012\nName: Jane Doe\nDOB: 15/08/1990\nGender: Female";
+        mockContent = `Government of India
+Aadhaar Number: 1234 5678 9012
+Name: Jane Doe
+DOB: 15/08/1990
+Gender: Female
+Father's Name: John Doe
+Mobile Number: 9876543210
+Email Address: jane.doe@example.com
+Permanent Address: 123 Main St, New Delhi
+State: Delhi
+District: New Delhi
+City: New Delhi
+PIN Code: 110001`;
       } else if (docId === "pan_1") {
-        mockContent = "Income Tax Department\nPAN: ABCDE1234F\nName: Jane Doe\nFather's Name: John Doe\nDOB: 15/08/1990";
+        mockContent = `Income Tax Department
+PAN: ABCDE1234F
+Name: Jane Doe
+Father's Name: John Doe
+Mother's Name: Mary Doe
+DOB: 15/08/1990
+Marital Status: Single
+Nationality: Indian
+Category: General`;
       } else if (docId === "marksheet_1") {
         mockContent = "Central Board of Secondary Education\nStudent: Jane Doe\nRoll No: 9876543\nMarks:\nMaths: 95\nPhysics: 92\nChemistry: 88";
       } else {

@@ -1,4 +1,4 @@
-import type { RealUserProfile } from "../agents/profileStore";
+import type { ProfileField } from "../agents/profileStore";
 
 function addFlag(element: HTMLElement, color: string, text: string) {
   if (element.nextElementSibling && element.nextElementSibling.classList.contains("autofill-flag")) {
@@ -41,7 +41,7 @@ function dataURLtoFile(dataurl: string, filename: string): File {
   return new File([u8arr], filename, { type: mime });
 }
 
-export async function fillField(fieldId: string, canonicalType: string, profile: RealUserProfile, confidence: string): Promise<void> {
+export async function fillField(fieldId: string, canonicalType: string, profile: Record<string, ProfileField>, confidence: string): Promise<void> {
   const element = document.getElementById(fieldId) as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
   
   if (!element) {
@@ -61,6 +61,11 @@ export async function fillField(fieldId: string, canonicalType: string, profile:
     console.log(`[Resolver] No profile data found for canonicalType: ${canonicalType}`);
     addFlag(element, "#6c757d", "No Data");
     return;
+  }
+
+  const sourceDoc = profile[canonicalType]?.source_document;
+  if (sourceDoc) {
+    element.setAttribute('data-autofilled-by', sourceDoc);
   }
 
   if (confidence === "medium") {

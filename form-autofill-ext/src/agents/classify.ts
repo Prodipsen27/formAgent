@@ -14,15 +14,15 @@ const ClassificationSchema = z.object({
   )
 });
 
-export async function classifyFields(fields: DOMFieldMeta[]): Promise<ClassificationResult[]> {
-  const cacheKey = generateCacheKey(fields);
+export async function classifyFields(fields: DOMFieldMeta[], profileKeys: string[]): Promise<ClassificationResult[]> {
+  const cacheKey = generateCacheKey(fields) + "_" + JSON.stringify(profileKeys);
   const cached = await getCachedClassification(cacheKey);
   if (cached) {
     console.log("Returning cached classification results");
     return cached;
   }
 
-  const prompt = buildLLMPayload(fields);
+  const prompt = buildLLMPayload(fields, profileKeys);
   
   const providers = [
     AgentRoster.reasoning,     // Groq

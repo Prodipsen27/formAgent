@@ -84,6 +84,12 @@ const VALIDATORS: Record<string, (value: string) => { status: FieldStatus; norma
     return { status: 'valid', normalizedValue: digits };
   },
 
+  pan_number: (v) => {
+    const upper = v.trim().toUpperCase();
+    if (!/^[A-Z]{5}\d{4}[A-Z]{1}$/.test(upper)) return { status: 'malformed', normalizedValue: v, issue: 'PAN must match format AAAAA9999A' };
+    return { status: 'valid', normalizedValue: upper };
+  },
+
   pan: (v) => {
     const upper = v.trim().toUpperCase();
     if (!/^[A-Z]{5}\d{4}[A-Z]{1}$/.test(upper)) return { status: 'malformed', normalizedValue: v, issue: 'PAN must match format AAAAA9999A' };

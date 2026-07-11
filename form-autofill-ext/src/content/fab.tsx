@@ -10,19 +10,19 @@ function FAB({ onTrigger }: FABProps) {
 
   useEffect(() => {
     chrome.storage.local.get(['extensionEnabled'], (res: any) => {
-      if (res.extensionEnabled !== undefined) {
-        setIsEnabled(res.extensionEnabled as boolean);
-      } else {
-        setIsEnabled(false);
-      }
+      setIsEnabled(res.extensionEnabled !== false); // Default to enabled if not set
     });
-  }, []);
 
-  const handleToggle = () => {
-    const newVal = !isEnabled;
-    setIsEnabled(newVal);
-    chrome.storage.local.set({ extensionEnabled: newVal });
-  };
+    const listener = (changes: any, areaName: string) => {
+      if (areaName === 'local' && changes.extensionEnabled) {
+        setIsEnabled(changes.extensionEnabled.newValue !== false);
+      }
+    };
+    chrome.storage.onChanged.addListener(listener);
+    return () => {
+      chrome.storage.onChanged.removeListener(listener);
+    };
+  }, []);
 
   const neoBrutalistCSS = `
     .fab-container {
@@ -58,38 +58,19 @@ function FAB({ onTrigger }: FABProps) {
       transform: translate(4px, 4px);
       box-shadow: 0px 0px 0px #000000;
     }
-
-    .neo-btn.disabled {
-      background-color: #e0e0e0;
-      color: #7a7a7a;
-      cursor: not-allowed;
-    }
-
-    .neo-toggle {
-      background-color: #ffffff;
-      font-size: 12px;
-      padding: 6px 12px;
-    }
   `;
+
+  if (!isEnabled) return null;
 
   return (
     <>
       <style>{neoBrutalistCSS}</style>
       <div className="fab-container">
-        {isEnabled && (
-          <button 
-            className="neo-btn" 
-            onClick={onTrigger}
-          >
-            Make AI Do It ✨
-          </button>
-        )}
         <button 
-          className="neo-btn neo-toggle" 
-          onClick={handleToggle}
-          title="Toggle Auto-Fill Extension"
+          className="neo-btn" 
+          onClick={onTrigger}
         >
-          {isEnabled ? "Disable Auto-Fill" : "Enable Auto-Fill"}
+          Make AI Do It ✨
         </button>
       </div>
     </>

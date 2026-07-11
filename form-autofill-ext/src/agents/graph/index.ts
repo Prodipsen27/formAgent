@@ -16,6 +16,10 @@ const graphStateChannels = {
   missingDependencies: {
     value: (x: any, y: any) => y ?? x,
     default: () => []
+  },
+  profileKeys: {
+    value: (x: any, y: any) => y ?? x,
+    default: () => []
   }
 };
 

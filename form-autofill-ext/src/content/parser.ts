@@ -16,15 +16,43 @@ function getLabelText(element: HTMLElement): string {
     return parentLabel.textContent.replace(/\s+/g, ' ').trim();
   }
 
-  // 3. Fallback to aria-label
+  // 3. Check for a sibling <label> element in the same container (very common in static/government forms)
+  const parent = element.parentElement;
+  if (parent) {
+    const siblingLabel = parent.querySelector("label");
+    if (siblingLabel && siblingLabel.textContent) {
+      return siblingLabel.textContent.replace(/\s+/g, ' ').trim();
+    }
+  }
+
+  // 4. Check if we are inside a table structure (e.g. educational qualification grids)
+  const cell = element.closest("td");
+  if (cell) {
+    const row = cell.closest("tr");
+    const table = cell.closest("table");
+    if (row && table) {
+      const cellIndex = Array.from(row.cells).indexOf(cell);
+      const headers = table.querySelectorAll("th");
+      const headerText = headers[cellIndex]?.textContent?.trim() || "";
+      const rowHeader = row.cells[0]?.textContent?.trim() || "";
+      
+      if (rowHeader && headerText) {
+        return `${rowHeader} - ${headerText}`;
+      } else if (headerText) {
+        return headerText;
+      }
+    }
+  }
+
+  // 5. Fallback to aria-label
   const ariaLabel = element.getAttribute("aria-label");
   if (ariaLabel) return ariaLabel.trim();
 
-  // 4. Fallback to placeholder
+  // 6. Fallback to placeholder
   const placeholder = element.getAttribute("placeholder");
   if (placeholder) return placeholder.trim();
 
-  // 5. Fallback to name attribute
+  // 7. Fallback to name attribute
   const nameAttr = element.getAttribute("name");
   if (nameAttr) return nameAttr.trim();
 

@@ -20,10 +20,36 @@ function App() {
   const [processingStatus, setProcessingStatus] = useState<Record<string, string>>({});
   const [pendingReview, setPendingReview] = useState<PendingReview | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [extensionEnabled, setExtensionEnabled] = useState(true);
+
+  useEffect(() => {
+    if (typeof chrome !== 'undefined' && chrome.storage) {
+      chrome.storage.local.get(['extensionEnabled'], (res) => {
+        setExtensionEnabled(res.extensionEnabled !== false);
+      });
+    }
+  }, []);
+
+  const handleToggleExtension = () => {
+    const nextVal = !extensionEnabled;
+    setExtensionEnabled(nextVal);
+    if (typeof chrome !== 'undefined' && chrome.storage) {
+      chrome.storage.local.set({ extensionEnabled: nextVal });
+    }
+  };
 
   const loadDocs = async () => {
     const documents = await getDocuments();
     setDocs(documents);
+    
+    // Set status to 'done' for documents that have already been processed/classified
+    const initialStates: Record<string, DocProcessingState> = {};
+    documents.forEach(doc => {
+      if (doc.document_type) {
+        initialStates[doc.name] = 'done';
+      }
+    });
+    setProcessingState(prev => ({ ...initialStates, ...prev }));
   };
 
   useEffect(() => { loadDocs(); }, []);
@@ -94,6 +120,19 @@ function App() {
   // ── Delete ──
   const handleDelete = async (name: string) => {
     await deleteDocument(name);
+    const { deleteFromProfile } = await import('./agents/profileStore');
+    await deleteFromProfile(name);
+    
+    // Notify the active tab to clear fields filled by this specific document
+    if (typeof chrome !== 'undefined' && chrome.tabs) {
+      chrome.tabs.query({ active: true, lastFocusedWindow: true }, (tabs) => {
+        const activeTab = tabs[0];
+        if (activeTab && activeTab.id) {
+          chrome.tabs.sendMessage(activeTab.id, { type: "CLEAR_FIELDS_FOR_DOC", docName: name }).catch(() => {});
+        }
+      });
+    }
+    
     setDocState(name, 'idle');
     await loadDocs();
   };
@@ -140,7 +179,13 @@ function App() {
       const { getProfile } = await import('./agents/profileStore');
       const { resolveConflicts } = await import('./agents/conflictResolver');
       const existingProfile = await getProfile();
-      const { safe, conflicts } = resolveConflicts(verifiedFields, existingProfile, name);
+      // Build a flat profile containing fields from all other documents
+      const flatProfile: Record<string, any> = {};
+      for (const docName of Object.keys(existingProfile)) {
+        if (docName === name) continue;
+        Object.assign(flatProfile, existingProfile[docName]);
+      }
+      const { safe, conflicts } = resolveConflicts(verifiedFields, flatProfile, name);
 
       // Step 6: Surface to user for review
       setPendingReview({ docName: name, classification, safeFields: safe, conflicts });
@@ -181,6 +226,20 @@ function App() {
     }
 
     await mergeVerifiedFields(toCommit, pendingReview.docName);
+
+    // Notify the active tab that the profile has been updated
+    if (typeof chrome !== 'undefined' && chrome.tabs) {
+      chrome.tabs.query({ active: true, lastFocusedWindow: true }, (tabs) => {
+        tabs.forEach((tab) => {
+          if (tab.id) {
+            chrome.tabs.sendMessage(tab.id, { type: "PROFILE_UPDATED", docName: pendingReview.docName }).catch(() => {
+              // Ignore tabs where the content script isn't loaded
+            });
+          }
+        });
+      });
+    }
+
     setDocState(pendingReview.docName, 'done', `${toCommit.length} fields committed ✓`);
     setPendingReview(null);
   };
@@ -203,6 +262,41 @@ function App() {
   return (
     <div className="neo-container">
       <h1 className="neo-header" style={{ display: 'block', textAlign: 'center', color: '#000' }}>Document Wallet</h1>
+
+      {/* ── Extension Enable/Disable Toggle ── */}
+      <div 
+        onClick={handleToggleExtension}
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          border: '3px solid #000',
+          padding: '10px 14px',
+          marginBottom: '20px',
+          boxShadow: '4px 4px 0 #000',
+          background: extensionEnabled ? '#ffe500' : '#e0e0e0',
+          cursor: 'pointer',
+          transition: 'all 0.1s'
+        }}
+      >
+        <span style={{ fontWeight: 900, textTransform: 'uppercase', fontSize: '12px', color: '#000' }}>
+          Autofill on Pages: {extensionEnabled ? 'Enabled' : 'Disabled'}
+        </span>
+        <button 
+          className="neo-btn" 
+          style={{
+            padding: '4px 8px',
+            fontSize: '10px',
+            margin: 0,
+            background: extensionEnabled ? '#00c853' : '#ff3b30',
+            color: '#fff',
+            boxShadow: '2px 2px 0 #000',
+            border: '2px solid #000'
+          }}
+        >
+          {extensionEnabled ? 'ACTIVE' : 'INACTIVE'}
+        </button>
+      </div>
 
       {/* ── Import buttons ── */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '15px', marginBottom: '30px' }}>
@@ -273,6 +367,43 @@ function App() {
                       >
                         {state === 'done' ? 'Re-process' : 'Process'}
                       </button>
+                      {state === 'done' && (
+                        <button
+                          onClick={() => {
+                            console.log("Fill Form button clicked. extensionEnabled state:", extensionEnabled);
+                            if (typeof chrome !== 'undefined' && chrome.tabs) {
+                              chrome.tabs.query({ active: true, lastFocusedWindow: true }, (tabs) => {
+                                console.log("Query active tabs result:", tabs);
+                                const activeTab = tabs[0];
+                                if (activeTab && activeTab.id) {
+                                  console.log("Sending TRIGGER_AUTOFILL with docName:", doc.name, "to tab ID:", activeTab.id);
+                                   chrome.tabs.sendMessage(activeTab.id, { type: "TRIGGER_AUTOFILL", docName: doc.name })
+                                     .then((response) => {
+                                       console.log("Received response from tab:", response);
+                                     })
+                                     .catch((err) => {
+                                       console.error("Autofill failed: Content script is not active. Please refresh the page.", err);
+                                     });
+                                } else {
+                                  console.error("No active tab with valid ID found.");
+                                }
+                              });
+                            } else {
+                              console.error("chrome.tabs API is not available.");
+                            }
+                          }}
+                          disabled={!extensionEnabled}
+                          className="neo-btn neo-btn-secondary"
+                          style={{ 
+                            padding: '8px 12px', 
+                            fontSize: '12px', 
+                            opacity: extensionEnabled ? 1 : 0.5,
+                            cursor: extensionEnabled ? 'pointer' : 'not-allowed'
+                          }}
+                        >
+                          Fill Form
+                        </button>
+                      )}
                       <button
                         onClick={() => handleDelete(doc.name)}
                         className="neo-btn neo-btn-danger"

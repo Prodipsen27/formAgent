@@ -4,6 +4,7 @@ export interface AgentGraphState {
   fields: DOMFieldMeta[];
   classifications: ClassificationResult[];
   missingDependencies: string[];
+  profileKeys?: string[];
 }
 
 export interface DependencyRule {

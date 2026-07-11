@@ -6,7 +6,7 @@ export interface ProfileField {
   last_updated: number; // unix ms timestamp
 }
 
-export type RealUserProfile = Record<string, ProfileField>;
+export type RealUserProfile = Record<string, Record<string, ProfileField>>;
 
 export async function getProfile(): Promise<RealUserProfile> {
   if (typeof chrome === 'undefined' || !chrome.storage) {
@@ -22,9 +22,13 @@ export async function getProfile(): Promise<RealUserProfile> {
 export async function mergeIntoProfile(partialProfile: Record<string, string>, sourceDocName: string): Promise<void> {
   const current = await getProfile();
   
+  if (!current[sourceDocName]) {
+    current[sourceDocName] = {};
+  }
+
   for (const [key, value] of Object.entries(partialProfile)) {
     if (value && String(value).trim() !== '') {
-      current[key] = {
+      current[sourceDocName][key] = {
         value,
         source_document: sourceDocName,
         verified: false,
@@ -51,9 +55,11 @@ export async function mergeVerifiedFields(
 ): Promise<void> {
   const current = await getProfile();
 
+  current[sourceDocName] = {};
+
   for (const { key, normalizedValue, confidence } of fields) {
     if (normalizedValue && normalizedValue.trim() !== '') {
-      current[key] = {
+      current[sourceDocName][key] = {
         value: normalizedValue,
         source_document: sourceDocName,
         verified: true,
@@ -63,6 +69,19 @@ export async function mergeVerifiedFields(
     }
   }
 
+  if (typeof chrome !== 'undefined' && chrome.storage) {
+    return new Promise((resolve) => {
+      chrome.storage.local.set({ userProfile: current }, () => resolve());
+    });
+  }
+}
+
+/**
+ * Delete a document's references from the profile store.
+ */
+export async function deleteFromProfile(sourceDocName: string): Promise<void> {
+  const current = await getProfile();
+  delete current[sourceDocName];
   if (typeof chrome !== 'undefined' && chrome.storage) {
     return new Promise((resolve) => {
       chrome.storage.local.set({ userProfile: current }, () => resolve());
