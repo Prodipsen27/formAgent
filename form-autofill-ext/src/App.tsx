@@ -4,6 +4,7 @@ import { ExtractionReviewPanel } from './components/ExtractionReviewPanel';
 import type { VerifiedField } from './agents/fieldVerifier';
 import type { Conflict } from './agents/conflictResolver';
 import type { DocumentClassification } from './agents/documentClassifier';
+import type { MissingFieldEntry } from './agents/formReadinessChecker';
 
 type DocProcessingState = 'idle' | 'processing' | 'pending_review' | 'done' | 'error';
 
@@ -21,6 +22,9 @@ function App() {
   const [pendingReview, setPendingReview] = useState<PendingReview | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [extensionEnabled, setExtensionEnabled] = useState(true);
+  // Missing fields reported by the in-page readiness check
+  const [missingFields, setMissingFields] = useState<MissingFieldEntry[]>([]);
+  const [missingValues, setMissingValues] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (typeof chrome !== 'undefined' && chrome.storage) {
@@ -28,6 +32,22 @@ function App() {
         setExtensionEnabled(res.extensionEnabled !== false);
       });
     }
+
+    // Listen for missing field reports from the content script
+    const msgListener = (message: any) => {
+      if (message.type === 'MISSING_FIELDS_REPORT') {
+        setMissingFields(message.missingFields || []);
+        setMissingValues({});
+      }
+    };
+    if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
+      chrome.runtime.onMessage.addListener(msgListener);
+    }
+    return () => {
+      if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
+        chrome.runtime.onMessage.removeListener(msgListener);
+      }
+    };
   }, []);
 
   const handleToggleExtension = () => {
@@ -251,6 +271,33 @@ function App() {
     }
   };
 
+  // ── Save a single missing value to the profile ──
+  const handleSaveMissingValue = async (mapsTo: string, label: string) => {
+    const value = (missingValues[mapsTo] || '').trim();
+    if (!value) return;
+
+    const { mergeVerifiedFields } = await import('./agents/profileStore');
+    await mergeVerifiedFields(
+      [{ key: mapsTo, normalizedValue: value, confidence: 'medium' }],
+      '_manual_entry'
+    );
+
+    // Notify content script that the profile changed → triggers re-analysis
+    if (typeof chrome !== 'undefined' && chrome.tabs) {
+      chrome.tabs.query({ active: true, lastFocusedWindow: true }, (tabs) => {
+        tabs.forEach((tab) => {
+          if (tab.id) {
+            chrome.tabs.sendMessage(tab.id, { type: 'PROFILE_UPDATED' }).catch(() => {});
+          }
+        });
+      });
+    }
+
+    // Remove from missing list
+    setMissingFields(prev => prev.filter(f => f.maps_to !== mapsTo));
+    setMissingValues(prev => { const n = { ...prev }; delete n[mapsTo]; return n; });
+  };
+
   const STATE_BADGE: Record<DocProcessingState, { bg: string; label: string }> = {
     idle:           { bg: '#e0e0e0', label: '' },
     processing:     { bg: '#ffe500', label: '⏳ Processing' },
@@ -262,6 +309,46 @@ function App() {
   return (
     <div className="neo-container">
       <h1 className="neo-header" style={{ display: 'block', textAlign: 'center', color: '#000' }}>Document Wallet</h1>
+
+      {/* ── Current Form Status (missing fields) ── */}
+      {missingFields.length > 0 && (
+        <div style={{
+          border: '3px solid #ff6b00',
+          padding: '14px',
+          marginBottom: '20px',
+          boxShadow: '4px 4px 0 #000',
+          background: '#fff9f0',
+        }}>
+          <div style={{ fontWeight: 900, fontSize: '12px', textTransform: 'uppercase', marginBottom: '10px', borderBottom: '2px solid #000', paddingBottom: '6px' }}>
+            ⚠️ Form Needs ({missingFields.length} missing fields)
+          </div>
+          {missingFields.map(f => (
+            <div key={f.maps_to} style={{ marginBottom: '10px' }}>
+              <div style={{ fontWeight: 700, fontSize: '12px', marginBottom: '4px' }}>{f.label}</div>
+              <div style={{ display: 'flex', gap: '6px' }}>
+                <input
+                  type="text"
+                  placeholder={`Enter ${f.label}`}
+                  value={missingValues[f.maps_to] || ''}
+                  onChange={e => setMissingValues(prev => ({ ...prev, [f.maps_to]: e.target.value }))}
+                  onKeyDown={e => { if (e.key === 'Enter') handleSaveMissingValue(f.maps_to, f.label); }}
+                  style={{
+                    flex: 1, border: '2px solid #000', padding: '5px 8px',
+                    fontFamily: 'inherit', fontSize: '12px', fontWeight: 600
+                  }}
+                />
+                <button
+                  onClick={() => handleSaveMissingValue(f.maps_to, f.label)}
+                  className="neo-btn"
+                  style={{ padding: '5px 10px', fontSize: '11px', margin: 0, background: '#ffe500', boxShadow: '2px 2px 0 #000', border: '2px solid #000' }}
+                >
+                  Save
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* ── Extension Enable/Disable Toggle ── */}
       <div 

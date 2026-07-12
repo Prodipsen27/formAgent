@@ -1,10 +1,12 @@
 import type { DOMFieldMeta, ClassificationResult } from "../../types/field";
+import type { FormReadinessResult } from '../formReadinessChecker';
 
 export interface AgentGraphState {
   fields: DOMFieldMeta[];
   classifications: ClassificationResult[];
   missingDependencies: string[];
   profileKeys?: string[];
+  readinessResult?: FormReadinessResult;
 }
 
 export interface DependencyRule {

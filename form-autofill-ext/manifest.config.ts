@@ -22,5 +22,11 @@ export default defineManifest({
   oauth2: {
     client_id: '936554963528-vnco1roi32q1b6s7drklpnp9fiqvs8a4.apps.googleusercontent.com',
     scopes: ['https://www.googleapis.com/auth/drive.readonly']
-  }
+  },
+  web_accessible_resources: [
+    {
+      resources: ['worker.min.js', 'tesseract-core.wasm.js'],
+      matches: ['<all_urls>']
+    }
+  ]
 });

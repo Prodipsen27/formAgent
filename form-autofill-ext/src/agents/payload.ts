@@ -1,41 +1,45 @@
 import type { DOMFieldMeta } from "../types/field";
 
-export function buildLLMPayload(fields: DOMFieldMeta[], profileKeys: string[]): string {
-  const keysDescription = profileKeys.length > 0
-    ? `Available User Profile Keys (USE EXACTLY THESE STRINGS FOR maps_to, or "other" if none fit):
-${profileKeys.map(k => `- ${k}`).join('\n')}`
-    : `Standard Taxonomy Values (USE EXACTLY THESE STRINGS FOR maps_to):
-- first_name
-- middle_name
-- last_name
-- full_name
-- father_name
-- mother_name
-- dob
-- gender
-- category
-- nationality
-- email
-- phone
-- aadhaar_number
-- pan_number
-- permanent_address
-- state
-- district
-- city
-- pincode
-- marks_10th
-- board_12th
-- grad_university
-- is_pwd
-- is_ex_serviceman
-- marital_status
-- photo
-- signature
-- marksheet_10th_upload
-- other`;
+const STANDARD_TAXONOMY = [
+  "first_name",
+  "middle_name",
+  "last_name",
+  "full_name",
+  "father_name",
+  "mother_name",
+  "dob",
+  "gender",
+  "category",
+  "nationality",
+  "email",
+  "phone",
+  "aadhaar_number",
+  "pan_number",
+  "permanent_address",
+  "state",
+  "district",
+  "city",
+  "pincode",
+  "marks_10th",
+  "board_12th",
+  "grad_university",
+  "is_pwd",
+  "is_ex_serviceman",
+  "marital_status",
+  "photo",
+  "signature",
+  "marksheet_10th_upload"
+];
 
-  return `You are an AI assistant that maps form fields to standard taxonomy values.
+export function buildLLMPayload(fields: DOMFieldMeta[], profileKeys: string[]): string {
+  // Combine standard taxonomy keys with any custom keys currently in the user's profile
+  const uniqueKeys = new Set([...STANDARD_TAXONOMY, ...profileKeys]);
+  const keysList = Array.from(uniqueKeys);
+
+  const keysDescription = `Taxonomy Keys (USE EXACTLY THESE STRINGS FOR maps_to, or "other" if none fit):
+${keysList.map(k => `- ${k}`).join('\n')}`;
+
+  return `You are an AI assistant that maps form fields to standard taxonomy keys.
 
 ${keysDescription}
 
