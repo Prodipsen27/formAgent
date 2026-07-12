@@ -23,3 +23,10 @@ Here is a simplified summary of the main features implemented in this extension:
 
 ### 6. Global Extension Toggle
 - You can enable or disable the extension directly from the popup wallet with a toggle switch. When turned off, the extension completely sleeps and won't make any AI or page-reading calls.
+
+### 7. Local OCR Extractor (Tesseract.js)
+- Locally processes uploaded image documents (like PNG/JPG) using a bundled Tesseract.js worker to extract text data directly in the browser without sending the raw image to external APIs.
+
+### 8. Form Readiness Check
+- Evaluates the current page to determine if there are visible, interactive input fields that can be populated before running the AI autofill pipelines.
+
